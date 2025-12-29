@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ebook Store</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header>
+    <h1>📚 eShelf-Ebook Library</h1>
+    <nav>
+      <a href="#">Home</a>
+      <a href="#">My Books</a>
+      <a href="#">Browse</a>
+      <a href="#">Login</a>
+    </nav>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search books and title or author...">
+      <button id="searchBtn">🔍</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <div>
+        <img src="images/read.png" width="50">
+        <h3>Read Free Ebooks</h3>
+        <p>Thousand of ebooks available anytime, anywhere.</p>
+      </div>
+      <div>
+        <img src="images/goal.png" width="50">
+        <h3>Set Reading Goals</h3>
+        <p>Track your progress and reading targets.</p>
+      </div>
+      <div>
+        <img src="images/organise.gif" width="50">
+        <h3>Organize Your Books</h3>
+        <p>Create lists and keep track of your favorite titles.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Available Books</h2>
+      <div id="book-list" class="books"></div>
+    </section>
+  </main>
+
+  <!-- Cart Sidebar -->
+  <aside id="cartSidebar" class="cart-sidebar hidden">
+    <h3>Your Cart</h3>
+    <ul id="cartItems"></ul>
+    <p>Total: ₹<span id="cartTotal">0</span></p>
+    <button id="checkoutBtn">Checkout</button>
+    <button id="closeCart">Close</button>
+  </aside>
+
+  <script src="js/app.js"></script>
+
+
+
+</body>
+</html>

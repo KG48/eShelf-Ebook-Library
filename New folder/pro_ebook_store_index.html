@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ProEbook — Professional eBook Store</title>
+  <meta name="description" content="A clean, responsive eBook store demo (HTML, CSS, JS). Features search, filters, add-to-cart, localStorage persistence." />
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0f1724; /* dark navy */
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#7c3aed; /* violet */
+      --glass: rgba(255,255,255,0.03);
+      --success:#10b981;
+      --danger:#ef4444;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background: linear-gradient(180deg,#071026 0%, #041028 100%); color:#e6eef8;}
+    .container{max-width:1150px;margin:28px auto;padding:0 18px}
+
+    /* Header */
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800;color:white}
+    .brand h1{font-size:18px;margin:0}
+    nav{display:flex;gap:12px;align-items:center}
+    nav a{color:var(--muted);text-decoration:none;font-size:14px}
+    nav a:hover{color:#fff}
+
+    /* Search / filters */
+    .topbar{display:grid;grid-template-columns:1fr 320px;gap:12px;margin-top:18px}
+    .search{background:var(--glass);padding:10px;border-radius:10px;display:flex;gap:10px;align-items:center}
+    .search input{flex:1;background:transparent;border:0;outline:none;color:inherit;font-size:15px}
+    .filters{display:flex;gap:8px;align-items:center}
+    .select, .btn {background:var(--card);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:var(--muted);font-size:14px}
+    .btn{cursor:pointer}
+
+    /* Main Grid */
+    .main{display:grid;grid-template-columns:1fr 360px;gap:22px;margin-top:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:10px;min-height:240px}
+    .cover{height:120px;border-radius:8px;background-size:cover;background-position:center}
+    .meta{display:flex;justify-content:space-between;align-items:flex-start}
+    .title{font-weight:600;font-size:15px}
+    .author{color:var(--muted);font-size:13px}
+    .price{font-weight:700}
+    .actions{display:flex;gap:8px;margin-top:auto}
+    .small{padding:8px 10px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);cursor:pointer}
+
+    /* Cart */
+    .cart{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);position:sticky;top:28px;height:max-content}
+    .cart h3{margin:0 0 8px 0}
+    .cart-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;padding-right:6px}
+    .cart-item{display:flex;gap:8px;align-items:center}
+    .cart-item img{width:44px;height:58px;border-radius:6px;object-fit:cover}
+    .cart-item .ci-meta{flex:1}
+    .cart-item .qty{display:flex;gap:6px;align-items:center}
+
+    .total{display:flex;justify-content:space-between;padding-top:12px;border-top:1px dashed rgba(255,255,255,0.03);margin-top:8px}
+    .checkout{width:100%;padding:10px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;margin-top:10px}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:linear-gradient(180deg,#051426,#07172a);max-width:880px;width:100%;border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.04);display:grid;grid-template-columns:320px 1fr;gap:18px}
+    .modal .cover{height:380px}
+    .close{position:absolute;right:20px;top:18px;cursor:pointer}
+
+    /* Empty state */
+    .empty{padding:40px;text-align:center;color:var(--muted);border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px dashed rgba(255,255,255,0.02)}
+
+    /* Responsive */
+    @media (max-width:980px){
+      .main{grid-template-columns:1fr}
+      .topbar{grid-template-columns:1fr}
+      .modal{grid-template-columns:1fr}
+      .modal .cover{height:260px}
+      .cart{position:relative}
+    }
+
+    /* micro styles */
+    .pill{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-size:13px}
+    .muted{color:var(--muted)}
+
+    /* tiny transitions */
+    .card, .btn, .small{transition:transform .12s ease,box-shadow .12s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">PE</div>
+        <div>
+          <h1>ProEbook</h1>
+          <div class="muted" style="font-size:12px">Professional eBook marketplace</div>
+        </div>
+      </div>
+
+      <nav>
+        <a href="#">Browse</a>
+        <a href="#">Categories</a>
+        <a href="#">About</a>
+        <a href="#">Contact</a>
+      </nav>
+    </header>
+
+    <div class="topbar">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 21L16.65 16.65M18.5 10.5C18.5 14.0899 15.5899 17 12 17C8.41015 17 5.5 14.0899 5.5 10.5C5.5 6.91015 8.41015 4 12 4C15.5899 4 18.5 6.91015 18.5 10.5Z" stroke="#9fb4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="searchInput" placeholder="Search by title, author or keyword..." />
+        <div class="filters">
+          <select id="categoryFilter" class="select">
+            <option value="all">All categories</option>
+          </select>
+          <select id="sortSelect" class="select">
+            <option value="relevance">Sort: Relevance</option>
+            <option value="price_asc">Price: Low → High</option>
+            <option value="price_desc">Price: High → Low</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">
+        <div class="pill">Free delivery over ₹499</div>
+        <button id="viewCartBtn" class="btn">View cart (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <main>
+        <section id="productGrid" class="grid" aria-live="polite">
+          <!-- product cards injected here -->
+        </section>
+
+        <div id="emptyState" class="empty" style="margin-top:16px;display:none">
+          No eBooks found. Try clearing filters or search again.
+        </div>
+      </main>
+
+      <aside>
+        <div class="cart" aria-labelledby="cartHeading">
+          <h3 id="cartHeading">Your cart</h3>
+          <div id="cartList" class="cart-list"></div>
+          <div class="total"><div class="muted">Total</div><div id="cartTotal">₹0.00</div></div>
+          <button id="checkoutBtn" class="checkout">Checkout — Pay (Mock)</button>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px">Cart is saved in your browser for this device.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div style="position:relative">
+        <div id="modalCover" class="cover"></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <h2 id="modalTitle">Title</h2>
+            <div class="muted" id="modalAuthor">Author</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800;font-size:18px" id="modalPrice">₹0</div>
+            <div class="muted" style="font-size:12px">eBook · Instant download</div>
+          </div>
+        </div>
+
+        <p id="modalDesc" style="margin-top:12px;color:var(--muted);line-height:1.5"></p>
+
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button id="modalAddBtn" class="btn">Add to cart</button>
+          <button id="modalBuyBtn" class="btn">Buy now</button>
+        </div>
+
+        <div style="margin-top:18px;color:var(--muted)">
+          <strong>Categories:</strong> <span id="modalCats"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ====== Sample data ====== */
+    const sampleEbooks = [
+      {
+        id: 'eb001', title: 'Clean JavaScript Architecture', author: 'Priya Singh', price: 349, cover: '',
+        desc: 'Build maintainable JavaScript apps with modular patterns, testing and real projects.',
+        categories: ['Programming','JavaScript'], date:'2025-08-01'
+      },
+      {
+        id: 'eb002', title: 'Modern CSS Layouts', author: 'Amit Rao', price: 299, cover:'', desc: 'Master CSS Grid, Flexbox and responsive patterns for production sites.', categories:['Design','CSS'], date:'2025-06-10'
+      },
+      {
+        id: 'eb003', title: 'Algorithms for Interviews', author: 'Karan Mehta', price: 399, cover:'', desc: 'Concise algorithm explanations with solved problems and tips for interviews.', categories:['Programming','Algorithms'], date:'2024-11-02'
+      },
+      {
+        id: 'eb004', title: 'Startup Storytelling', author: 'Neha Desai', price: 249, cover:'', desc: 'How to craft compelling stories around products and teams to raise funding.', categories:['Business','Marketing'], date:'2025-03-18'
+      },
+      {
+        id: 'eb005', title: 'Photography: The Practical Guide', author: 'R. Patel', price: 199, cover:'', desc: 'Practical techniques for lighting, composition and post-processing.', categories:['Photography'], date:'2025-01-05'
+      },
+      {
+        id: 'eb006', title: 'UX Design Patterns', author: 'Shruti K.', price: 279, cover:'', desc: 'Design patterns and micro-interactions that delight users.', categories:['Design','UX'], date:'2025-02-20'
+      }
+    ];
+
+    // auto-generate nice cover gradients as data URLs (simple SVG)
+    function makeCoverSVG(title, author, color){
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='900'><defs><linearGradient id='g' x1='0' x2='1' y1='0' y2='1'><stop offset='0' stop-color='${color[0]}'/><stop offset='1' stop-color='${color[1]}'/></linearGradient></defs><rect fill='url(#g)' width='100%' height='100%' rx='20'/><text x='24' y='120' font-size='38' fill='rgba(255,255,255,0.95)' font-family='Inter,Arial' font-weight='700'>${escapeHtml(title.split(' ').slice(0,4).join(' '))}</text><text x='24' y='170' font-size='18' fill='rgba(255,255,255,0.85)'>${escapeHtml(author)}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (c)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;" }[c])); }
+
+    const palette = [ ['#7c3aed','#06b6d4'], ['#ff7a59','#ffb86b'], ['#6ee7b7','#3b82f6'], ['#ef4444','#f97316'] ];
+    sampleEbooks.forEach((e,i)=>{ e.cover = makeCoverSVG(e.title, e.author, palette[i % palette.length]); });
+
+    /* ====== App state ====== */
+    let ebooks = [...sampleEbooks];
+    let cart = loadCart();
+
+    /* ====== DOM refs ====== */
+    const productGrid = document.getElementById('productGrid');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const sortSelect = document.getElementById('sortSelect');
+    const searchInput = document.getElementById('searchInput');
+    const cartList = document.getElementById('cartList');
+    const cartTotal = document.getElementById('cartTotal');
+    const cartCount = document.getElementById('cartCount');
+    const viewCartBtn = document.getElementById('viewCartBtn');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalAuthor = document.getElementById('modalAuthor');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalCats = document.getElementById('modalCats');
+    const modalCover = document.getElementById('modalCover');
+    const modalAddBtn = document.getElementById('modalAddBtn');
+    const modalBuyBtn = document.getElementById('modalBuyBtn');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    const emptyState = document.getElementById('emptyState');
+
+    /* ====== Initialization ====== */
+    function init(){
+      populateCategories();
+      renderProducts(ebooks);
+      renderCartUI();
+      attachEvents();
+    }
+
+    function populateCategories(){
+      const cats = new Set();
+      ebooks.forEach(e=> e.categories.forEach(c=> cats.add(c)));
+      const arr = ['All categories', ...Array.from(cats)];
+      categoryFilter.innerHTML = '';
+      arr.forEach((c, idx)=>{
+        const opt = document.createElement('option'); opt.value = idx===0? 'all': c; opt.textContent = c; categoryFilter.appendChild(opt);
+      });
+    }
+
+    /* ====== Rendering ====== */
+    function renderProducts(list){
+      productGrid.innerHTML = '';
+      if(list.length === 0){ emptyState.style.display='block'; return; } else { emptyState.style.display='none'; }
+
+      list.forEach(book => {
+        const card = document.createElement('article'); card.className='card';
+        card.innerHTML = `
+          <div class="cover" style="background-image:url('${book.cover}')" aria-hidden="true"></div>
+          <div class="meta">
+            <div>
+              <div class="title">${escapeHtml(book.title)}</div>
+              <div class="author">${escapeHtml(book.author)}</div>
+            </div>
+            <div class="price">₹${book.price}</div>
+          </div>
+          <div class="muted" style="font-size:13px">${book.categories.join(' · ')}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:6px">${truncate(book.desc, 110)}</div>
+          <div class="actions">
+            <button class="small" data-action="view" data-id="${book.id}">Quick view</button>
+            <button class="small" data-action="add" data-id="${book.id}">Add to cart</button>
+            <button class="small" data-action="download" data-id="${book.id}">Sample</button>
+          </div>
+        `;
+        productGrid.appendChild(card);
+      });
+    }
+
+    function truncate(s, n){ return s.length>n? s.slice(0,n-1)+'…': s; }
+
+    /* ====== Events ====== */
+    function attachEvents(){
+      productGrid.addEventListener('click', onProductClick);
+      categoryFilter.addEventListener('change', applyFilters);
+      sortSelect.addEventListener('change', applyFilters);
+      searchInput.addEventListener('input', debounce(applyFilters, 220));
+      viewCartBtn.addEventListener('click', ()=>{ document.querySelector('aside').scrollIntoView({behavior:'smooth'}); });
+      modalBackdrop.addEventListener('click', (e)=>{ if(e.target === modalBackdrop) closeModal(); });
+      modalAddBtn.addEventListener('click', ()=>{ if(currentModalId) addToCart(currentModalId); });
+      modalBuyBtn.addEventListener('click', ()=>{ if(currentModalId){ addToCart(currentModalId); checkoutMock(); } });
+      checkoutBtn.addEventListener('click', checkoutMock);
+    }
+
+    function onProductClick(e){
+      const btn = e.target.closest('button'); if(!btn) return;
+      const action = btn.dataset.action; const id = btn.dataset.id;
+      if(action === 'view') openModal(id);
+      if(action === 'add') addToCart(id);
+      if(action === 'download') downloadSample(id);
+    }
+
+    /* ====== Filters & Sort ====== */
+    function applyFilters(){
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const cat = categoryFilter.value;
+      let res = ebooks.filter(b=>{
+        const matchesQ = [b.title,b.author,b.desc,...b.categories].join(' ').toLowerCase().includes(q);
+        const matchesCat = (cat==='all') || b.categories.includes(cat);
+        return matchesQ && matchesCat;
+      });
+
+      const sort = sortSelect.value;
+      if(sort === 'price_asc') res.sort((a,b)=>a.price-b.price);
+      else if(sort === 'price_desc') res.sort((a,b)=>b.price-a.price);
+      else if(sort === 'newest') res.sort((a,b)=> new Date(b.date) - new Date(a.date));
+
+      renderProducts(res);
+    }
+
+    /* ====== Cart ====== */
+    function addToCart(id, qty=1){
+      const item = ebooks.find(e=>e.id===id); if(!item) return;
+      const existing = cart.find(c=>c.id===id);
+      if(existing) existing.qty += qty; else cart.push({id: item.id, title: item.title, price: item.price, cover: item.cover, qty});
+      saveCart(); renderCartUI(); flashMessage('Added to cart');
+    }
+
+    function removeFromCart(id){ cart = cart.filter(c=>c.id!==id); saveCart(); renderCartUI(); }
+    function changeQty(id, delta){ const it = cart.find(c=>c.id===id); if(!it) return; it.qty = Math.max(1, it.qty + delta); saveCart(); renderCartUI(); }
+
+    function renderCartUI(){
+      cartList.innerHTML = '';
+      if(cart.length === 0){ cartList.innerHTML = '<div class="muted">Your cart is empty</div>'; }
+      let total = 0;
+      cart.forEach(ci=>{
+        total += ci.price * ci.qty;
+        const div = document.createElement('div'); div.className='cart-item';
+        div.innerHTML = `
+          <img src="${ci.cover}" alt="${escapeHtml(ci.title)} cover" />
+          <div class="ci-meta">
+            <div style="font-weight:700">${escapeHtml(ci.title)}</div>
+            <div class="muted" style="font-size:13px">₹${ci.price} · ${ci.qty} pcs</div>
+          </div>
+          <div class="qty">
+            <button class="small" data-action="dec" data-id="${ci.id}">-</button>
+            <div style="min-width:26px;text-align:center">${ci.qty}</div>
+            <button class="small" data-action="inc" data-id="${ci.id}">+</button>
+            <button class="small" style="margin-left:8px" data-action="rm" data-id="${ci.id}">✕</button>
+          </div>
+        `;
+        cartList.appendChild(div);
+      });
+      cartTotal.textContent = `₹${total.toFixed(2)}`;
+      cartCount.textContent = cart.reduce((s,i)=>s+i.qty,0);
+
+      // attach cart controls
+      cartList.querySelectorAll('button').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const id = b.dataset.id; const a = b.dataset.action;
+          if(a==='dec') changeQty(id, -1);
+          if(a==='inc') changeQty(id, +1);
+          if(a==='rm') removeFromCart(id);
+        });
+      });
+    }
+
+    function saveCart(){ localStorage.setItem('proebook_cart_v1', JSON.stringify(cart)); }
+    function loadCart(){ try{ return JSON.parse(localStorage.getItem('proebook_cart_v1'))||[] }catch(e){return []} }
+
+    /* ====== Modal logic ====== */
+    let currentModalId = null;
+    function openModal(id){
+      const book = ebooks.find(e=>e.id===id); if(!book) return;
+      currentModalId = id;
+      modalTitle.textContent = book.title;
+      modalAuthor.textContent = book.author;
+      modalPrice.textContent = `₹${book.price}`;
+      modalDesc.textContent = book.desc;
+      modalCats.textContent = book.categories.join(', ');
+      modalCover.style.backgroundImage = `url(${book.cover})`;
+      modalBackdrop.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal(){ modalBackdrop.style.display='none'; document.body.style.overflow=''; currentModalId=null; }
+
+    /* ====== Misc features ====== */
+    function downloadSample(id){ // mock sample download
+      const book = ebooks.find(e=>e.id===id); if(!book) return; const blob = new Blob([`Sample of ${book.title}\n\n${book.desc}`], {type:'text/plain'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${book.title.replace(/\s+/g,'_')}_sample.txt`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    function checkoutMock(){ if(cart.length===0){ flashMessage('Your cart is empty', true); return; }
+      // simple mock of payment success
+      setTimeout(()=>{
+        flashMessage('Payment successful — download links unlocked', false, 3000);
+        // simulate clearing cart after purchase
+        cart = []; saveCart(); renderCartUI();
+      }, 700);
+    }
+
+    function flashMessage(msg, isError=false, timeout=1200){
+      const el = document.createElement('div'); el.textContent = msg; el.style.position='fixed'; el.style.right='18px'; el.style.bottom='18px'; el.style.padding='10px 14px'; el.style.borderRadius='10px'; el.style.background = isError? 'rgba(239,68,68,0.9)':'rgba(16,185,129,0.95)'; el.style.color='#fff'; el.style.boxShadow='0 8px 30px rgba(2,6,23,0.6)'; document.body.appendChild(el);
+      setTimeout(()=> el.style.opacity='0', timeout-150);
+      setTimeout(()=> el.remove(), timeout);
+    }
+
+    function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); } }
+
+    /* ====== small helpers ====== */
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeModal(); });
+
+    // attach click handler for quick view / add from dynamically created nodes
+    document.body.addEventListener('click', (e)=>{
+      const b = e.target.closest('button[data-action]'); if(!b) return;
+      const act = b.dataset.action; const id = b.dataset.id;
+      if(!act || !id) return;
+      // actions handled earlier in productGrid for main buttons; keep general safe handlers
+    });
+
+    // initial run
+    init();
+  </script>
+</body>
+</html>
